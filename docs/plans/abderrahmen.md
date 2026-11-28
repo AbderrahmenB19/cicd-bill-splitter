@@ -14,11 +14,14 @@ Status: `Not started` / `In progress` / `Done` / `Blocked`. Update your own stat
 | 1 | Starter unit and HTTP tests pass: `npm test` | Done |
 | 2 | Add a large-group test for `/split` (remainder logic) | Not started |
 | 2 | `docker build` and `docker run` work by hand; `/health` answers in the container | Not started |
+| 2 | Add a simple HTML form at `/` (total, people, tip fields) that calls `/split` and shows the shares; no framework, no new dependencies | Not started |
+| 2 | Add a test for `/` (returns HTML with the form) | Not started |
 | 3 | Jenkins runs Build, then Unit and HTTP tests in parallel, with `junit` reports | Not started |
 | 3 | A failing test turns the build yellow (feature 4) | Not started |
 | 3 | `archiveArtifacts` with fingerprint, and `stash` / `unstash` of `app` | Not started |
 | 3 | Docker image tagged `1.0.<build number>`, built only after tests pass (feature 7) | Not started |
 | 4 | Review Mohamed Ali's Push, Staging and Production stages | Not started |
+| 5 | Take screenshots of the app page in the browser, in staging and production, for the report and demo | Not started |
 | 5 | Explain your stages in the demo; write your report section | Not started |
 
 ## Dependencies
@@ -31,5 +34,6 @@ Status: `Not started` / `In progress` / `Done` / `Blocked`. Update your own stat
 ## Interfaces you must keep
 
 - Health route `/health` returns exactly `OK` (the smoke test checks this).
+- `/` serves the HTML form; `/split` stays JSON so the smoke test and API users are unaffected.
 - Container listens on port `8080` (staging maps it to `8081`, production to `8082`).
 - Agent labels: `linux` for build and tests, `docker` for image, push and deploy.
