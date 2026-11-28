@@ -32,7 +32,11 @@ Docker Hub: `https://hub.docker.com/r/CHANGE_ME/cicd-bill-splitter`
 
 ## Team and work split
 
-See [docs/PLAN.md](docs/PLAN.md) for the split and each member's plan.
+Plans, sprint progress and dependencies:
+
+- [Abderrahmen](docs/plans/abderrahmen.md): app and CI
+- [Mohamed Ali](docs/plans/mohamed-ali.md): delivery
+- [Bouthayna](docs/plans/bouthayna.md): agents and monitoring
 
 - Abderrahmen Ben Nasr: app, tests, Dockerfile, CI stages (features 1-4, 6-7)
 - Mohamed Ali: parameters, Docker Hub push, staging, production, email, cleanup (features 5, 8-12)
