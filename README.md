@@ -8,8 +8,38 @@
 |---|---|---|
 | `GET /health` | `/health` | `OK` |
 | `GET /split` | `/split?total=100&people=3&tip=10` | `{"grandTotalCents":11000,"tipCents":1000,"sharesCents":[3667,3667,3666]}` |
+| `GET /` | `/` | A form that splits one total equally |
+| `POST /bill` | see below | Each person's share and who pays whom |
 
-Bad input returns `400` with an `error` message.
+Bad input returns `400` with an `error` message. Amounts are in cents in the answers, so `3667` is 36.67.
+
+### Group bill (`POST /bill`)
+
+Real bills have items that people share unevenly, one payer, and tax and tip. Send JSON:
+
+```json
+{
+  "people": ["Ana", "Ben", "Cy"],
+  "items": [
+    { "name": "pizza", "price": 30, "paidBy": "Ana" },
+    { "name": "wine", "price": 12, "sharedBy": ["Ana", "Ben"], "paidBy": "Ben" }
+  ],
+  "taxPercent": 10,
+  "tipPercent": 15
+}
+```
+
+- `sharedBy` defaults to everyone. `paidBy` defaults to the first person.
+- Tax and tip are spread over each person's items, in proportion to what they ate. `extrasPaidBy` says who paid them (default: the first person).
+- Every amount is exact to the cent. The totals add up to the bill.
+- `transfers` lists the fewest payments that settle all balances, for example `{"from":"Ben","to":"Ana","cents":1234}`.
+- Limits: up to 50 people, 200 items, and a body of 100 KB.
+
+Example:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/bill -ContentType 'application/json' -Body '{"people":["Ana","Ben"],"items":[{"price":20,"paidBy":"Ana"}]}'
+```
 
 ## Run it
 
