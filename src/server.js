@@ -1,6 +1,8 @@
 const http = require('node:http');
 const { splitBill, splitGroupBill } = require('./split');
-const page = require('./page');
+const fs = require('node:fs');
+const path = require('node:path');
+const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
 
 const MAX_BODY_BYTES = 100_000;
 
