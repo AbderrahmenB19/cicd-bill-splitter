@@ -39,14 +39,14 @@ test('GET /split with invalid input returns 400 and an error message', () =>
     assert.match((await res.json()).error, /total/);
   }));
 
-test('GET / returns the HTML form that calls /split', () =>
+test('GET / returns the bill splitter page that calls /bill', () =>
   withServer(async (base) => {
     const res = await fetch(`${base}/`);
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-type'), /text\/html/);
     const html = await res.text();
-    assert.match(html, /id="split-form"/);
-    assert.match(html, /fetch\('\/split\?'/);
+    assert.match(html, /id="items"/);
+    assert.match(html, /fetch\('\/bill'/);
   }));
 
 test('unknown path returns 404', () =>
