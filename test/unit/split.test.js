@@ -35,3 +35,11 @@ test('rejects a people count that is not a whole number of at least 1', () => {
 test('rejects a negative tip', () => {
   assert.throws(() => splitBill({ total: 10, people: 2, tipPercent: -1 }), RangeError);
 });
+
+test('large group: 1000 people share 1001 cents with the remainder spread over the first ones', () => {
+  const result = splitBill({ total: 10.01, people: 1000 });
+  assert.equal(result.sharesCents.length, 1000);
+  assert.equal(result.sharesCents[0], 2);
+  assert.equal(result.sharesCents[999], 1);
+  assert.equal(result.sharesCents.reduce((a, b) => a + b, 0), 1001);
+});
