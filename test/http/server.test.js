@@ -53,3 +53,39 @@ test('unknown path returns 404', () =>
   withServer(async (base) => {
     assert.equal((await fetch(`${base}/nope`)).status, 404);
   }));
+
+async function post(base, path, body) {
+  return fetch(`${base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+}
+
+test('POST /bill returns who owes what and the payments to settle', () =>
+  withServer(async (base) => {
+    const res = await post(base, '/bill', JSON.stringify({
+      people: ['Ana', 'Ben'],
+      items: [{ name: 'pizza', price: 20, paidBy: 'Ana' }],
+    }));
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.totalCents, 2000);
+    assert.deepEqual(data.transfers, [{ from: 'Ben', to: 'Ana', cents: 1000 }]);
+  }));
+
+test('POST /bill with invalid JSON returns 400', () =>
+  withServer(async (base) => {
+    const res = await post(base, '/bill', '{not json');
+    assert.equal(res.status, 400);
+    assert.match((await res.json()).error, /JSON/);
+  }));
+
+test('POST /bill with an invalid group returns 400 with the reason', () =>
+  withServer(async (base) => {
+    const res = await post(base, '/bill', JSON.stringify({ people: ['Ana'], items: [] }));
+    assert.equal(res.status, 400);
+    assert.match((await res.json()).error, /items/);
+  }));
+
+test('POST /bill with a body over 100 KB returns 413', () =>
+  withServer(async (base) => {
+    const res = await post(base, '/bill', 'x'.repeat(150_000)).catch(() => null);
+    if (res) assert.equal(res.status, 413);
+  }));

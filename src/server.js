@@ -1,6 +1,8 @@
 const http = require('node:http');
-const { splitBill } = require('./split');
+const { splitBill, splitGroupBill } = require('./split');
 const page = require('./page');
+
+const MAX_BODY_BYTES = 100_000;
 
 function send(res, status, body) {
   const isText = typeof body === 'string';
@@ -8,11 +10,46 @@ function send(res, status, body) {
   res.end(isText ? body : JSON.stringify(body));
 }
 
+// Reads a JSON body, then calls handle(parsed). Oversized or invalid bodies get a 4xx instead.
+function readJson(req, res, handle) {
+  let raw = '';
+  let tooBig = false;
+  req.on('data', (chunk) => {
+    raw += chunk;
+    if (raw.length > MAX_BODY_BYTES && !tooBig) {
+      tooBig = true;
+      send(res, 413, { error: 'body is too large' });
+      req.destroy();
+    }
+  });
+  req.on('end', () => {
+    if (tooBig) return;
+    let body;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return send(res, 400, { error: 'body must be valid JSON' });
+    }
+    handle(body);
+  });
+}
+
 function createServer() {
   return http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+
+    if (req.method === 'POST' && url.pathname === '/bill') {
+      return readJson(req, res, (body) => {
+        try {
+          return send(res, 200, splitGroupBill(body));
+        } catch (err) {
+          return send(res, 400, { error: err.message });
+        }
+      });
+    }
+
     if (req.method !== 'GET') return send(res, 405, { error: 'method not allowed' });
 
-    const url = new URL(req.url, 'http://localhost');
     if (url.pathname === '/health') return send(res, 200, 'OK');
     if (url.pathname === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
