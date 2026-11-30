@@ -1,5 +1,6 @@
 const http = require('node:http');
 const { splitBill } = require('./split');
+const page = require('./page');
 
 function send(res, status, body) {
   const isText = typeof body === 'string';
@@ -13,6 +14,10 @@ function createServer() {
 
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname === '/health') return send(res, 200, 'OK');
+    if (url.pathname === '/') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(page);
+    }
 
     if (url.pathname === '/split') {
       try {
