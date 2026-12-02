@@ -1,0 +1,40 @@
+# The two Jenkins agents (Lab 6). Both connect to the controller over WebSocket.
+# The secrets come from agents/.env, which is not committed (see .env.example).
+#
+#   cd agents
+#   docker compose up -d --build
+
+services:
+  linux-agent:
+    build: .
+    image: docker-agent
+    container_name: linux-agent
+    restart: unless-stopped
+    environment:
+      JENKINS_URL: ${JENKINS_URL:-http://host.docker.internal:8080}
+      JENKINS_AGENT_NAME: linux-agent
+      JENKINS_SECRET: ${LINUX_AGENT_SECRET:?Set LINUX_AGENT_SECRET in agents/.env}
+      JENKINS_WEB_SOCKET: "true"
+      JENKINS_AGENT_WORKDIR: /home/jenkins/agent
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  docker-agent:
+    build: .
+    image: docker-agent
+    container_name: docker-agent
+    restart: unless-stopped
+    environment:
+      JENKINS_URL: ${JENKINS_URL:-http://host.docker.internal:8080}
+      JENKINS_AGENT_NAME: docker-agent
+      JENKINS_SECRET: ${DOCKER_AGENT_SECRET:?Set DOCKER_AGENT_SECRET in agents/.env}
+      JENKINS_WEB_SOCKET: "true"
+      JENKINS_AGENT_WORKDIR: /home/jenkins/agent
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Lets the stages run docker build, push and run on the host's Docker.
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      # Group that owns the Docker socket on the host (see README).
+      - "${DOCKER_GID:-0}"
