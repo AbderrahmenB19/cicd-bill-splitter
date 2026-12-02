@@ -1,0 +1,14 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  # Jenkins metrics from the Prometheus metrics plugin.
+  - job_name: jenkins
+    metrics_path: /prometheus/
+    static_configs:
+      - targets: ["host.docker.internal:8080"]
+
+  # Prometheus itself, to check it is running.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
