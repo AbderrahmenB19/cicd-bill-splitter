@@ -12,8 +12,8 @@ Status: `Not started` / `In progress` / `Done` / `Blocked`. Update your own stat
 |---|---|---|
 | 1 | Set the controller to 0 executors (Manage Jenkins > Nodes > Built-In Node) | Done |
 | 1 | Install the Prometheus metrics plugin; `/prometheus/` shows metrics | Done |
-| 2 | Build `agents/Dockerfile`; start `linux-agent` (label `linux`) and `docker-agent` (labels `linux docker`) | Not started |
-| 2 | Start Prometheus (9090) and Grafana (3000) with `monitoring/docker-compose.yml`; Prometheus target `jenkins` is UP | Not started |
+| 2 | Build `agents/Dockerfile`; start `linux-agent` (label `linux`) and `docker-agent` (labels `linux docker`) | Done |
+| 2 | Start Prometheus (9090) and Grafana (3000) with `monitoring/docker-compose.yml`; Prometheus target `jenkins` is UP | Done |
 | 3 | Confirm the builds run on both agents (console log shows "Running on linux-agent" and "Running on docker-agent") | Not started |
 | 3 | Grafana dashboard with at least 3 panels: builds by result, build duration, busy executors | Not started |
 | 4 | Run 5 builds (one red on purpose) and check the panels change; link one panel to a DORA metric | Not started |
