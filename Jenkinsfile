@@ -10,7 +10,7 @@ pipeline {
 
   environment {
     VERSION     = "1.0.${env.BUILD_NUMBER}"
-    DOCKER_REPO = 'CHANGE_ME/cicd-bill-splitter'
+    DOCKER_REPO = 'mohamealizorgui/cicd-bill-splitter'
   }
 
   stages {

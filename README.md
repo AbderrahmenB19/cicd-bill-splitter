@@ -58,7 +58,7 @@ docker run --rm -p 8080:8080 bill-splitter
 ```
 
 Addresses in the pipeline: staging `http://localhost:8081`, production `http://localhost:8082`.
-Docker Hub: `https://hub.docker.com/r/CHANGE_ME/cicd-bill-splitter`
+Docker Hub: `https://hub.docker.com/r/mohamealizorgui/cicd-bill-splitter`
 
 ## Team and work split
 
