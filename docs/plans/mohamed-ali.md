@@ -1,4 +1,4 @@
-# Plan: Mohamed Ali (Delivery)
+﻿# Plan: Mohamed Ali (Delivery)
 
 **Features owned:** 5, 8, 9, 10, 11, 12
 **Files owned:** Parameters, Push / Staging / Approval / Production stages and `post` email in `Jenkinsfile`
@@ -10,8 +10,8 @@ Status: `Not started` / `In progress` / `Done` / `Blocked`. Update your own stat
 
 | Sprint | Task | Status |
 |---|---|---|
-| 1 | Create the Docker Hub repository and a Read & Write token | Not started |
-| 1 | Store the token in Jenkins as credential `dockerhub-creds`; replace `CHANGE_ME` in the Jenkinsfile | Not started |
+| 1 | Create the Docker Hub repository and a Read & Write token | Done |
+| 1 | Store the token in Jenkins as credential `dockerhub-creds`; replace `CHANGE_ME` in the Jenkinsfile | Done |
 | 1 | Set up Mailpit and the SMTP server in Jenkins (for feature 11) | Not started |
 | 2 | Push stage with `withCredentials` (feature 8): one tag per build on Docker Hub | Not started |
 | 3 | Staging on port `8081` with smoke test `/health` = `OK` (feature 9) | Not started |
