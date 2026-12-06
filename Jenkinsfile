@@ -82,8 +82,9 @@ pipeline {
         sh 'docker rm -f bill-staging || true'
         sh "docker run -d --name bill-staging -p 8081:8080 ${DOCKER_REPO}:${VERSION}"
         sleep 3
-        // Smoke test: exact answer from /health
-        sh 'test "$(curl -fsS http://localhost:8081/health)" = "OK"'
+        // Smoke test: exact answer from /health. The agent runs in a container, so the
+        // published port is on the host (host.docker.internal), not on the agent's localhost.
+        sh 'test "$(curl -fsS http://host.docker.internal:8081/health)" = "OK"'
       }
       post { always { cleanWs() } }
     }
