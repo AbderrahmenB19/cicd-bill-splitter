@@ -1,0 +1,84 @@
+# The whole CI/CD setup on one machine, already configured:
+# Jenkins (http://localhost:8080), the two agents, and Mailpit (http://localhost:8025).
+# No clicks in Jenkins: the nodes, the pipeline job, the SMTP server and the
+# dockerhub-creds credential come from jenkins/casc.yaml.
+#
+#   cd ci
+#   cp .env.example .env      # then set JENKINS_ADMIN_PASSWORD (and Docker Hub, to push)
+#   docker compose up -d --build
+#
+# The job builds the local clone of this repo (mounted at /repo), branch JOB_BRANCH.
+
+name: bill-ci
+
+x-agent: &agent
+  build: ../agents
+  image: docker-agent
+  restart: unless-stopped
+  depends_on:
+    - jenkins
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - agent-secrets:/agent-secrets:ro
+    - ..:/repo:ro
+
+services:
+  jenkins:
+    build: ./jenkins
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    env_file: .env
+    environment:
+      # The repo is mounted from the host, so its files belong to another user.
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - agent-secrets:/agent-secrets
+      - ..:/repo:ro
+
+  linux-agent:
+    <<: *agent
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      JENKINS_AGENT_NAME: linux-agent
+      JENKINS_WEB_SOCKET: "true"
+      JENKINS_AGENT_WORKDIR: /home/jenkins/agent
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+    # The controller writes each agent's secret to the shared volume (jenkins/export-agent-secrets.groovy).
+    entrypoint: ["sh", "-c", "until [ -s /agent-secrets/linux-agent ]; do sleep 2; done; JENKINS_SECRET=$$(cat /agent-secrets/linux-agent) exec /usr/local/bin/jenkins-agent"]
+
+  docker-agent:
+    <<: *agent
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      JENKINS_AGENT_NAME: docker-agent
+      JENKINS_WEB_SOCKET: "true"
+      JENKINS_AGENT_WORKDIR: /home/jenkins/agent
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+    entrypoint: ["sh", "-c", "until [ -s /agent-secrets/docker-agent ]; do sleep 2; done; JENKINS_SECRET=$$(cat /agent-secrets/docker-agent) exec /usr/local/bin/jenkins-agent"]
+    volumes:
+      - agent-secrets:/agent-secrets:ro
+      - ..:/repo:ro
+      # Docker build, push and run use the host's Docker.
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      # Group of the Docker socket. Docker Desktop: 0. Linux: stat -c %g /var/run/docker.sock
+      - "${DOCKER_GID:-0}"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+
+volumes:
+  jenkins-home:
+  agent-secrets:

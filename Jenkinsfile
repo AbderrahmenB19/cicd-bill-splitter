@@ -6,6 +6,7 @@ pipeline {
   parameters {
     choice(name: 'DEPLOY_ENV', choices: ['staging', 'production'], description: 'staging = stop after staging; production = also deploy after approval')
     booleanParam(name: 'RUN_HTTP_TESTS', defaultValue: true, description: 'Run the HTTP (integration) tests')
+    booleanParam(name: 'PUSH_IMAGE', defaultValue: true, description: 'Push the image to Docker Hub (uncheck on a local Jenkins without Docker Hub credentials)')
   }
 
   environment {
@@ -63,7 +64,7 @@ pipeline {
     }
 
     stage('Push') {
-      when { expression { currentBuild.currentResult == 'SUCCESS' } }
+      when { allOf { expression { currentBuild.currentResult == 'SUCCESS' }; expression { params.PUSH_IMAGE } } }
       agent { label 'docker' }
       steps {
         withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {

@@ -1,0 +1,67 @@
+# Jenkins configuration as code. Values like ${JENKINS_ADMIN_PASSWORD} come from ci/.env.
+jenkins:
+  systemMessage: "Local CI for cicd-bill-splitter (ci/docker-compose.yml)"
+  # Builds run on the agents only (Lab 6, part 6).
+  numExecutors: 0
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  nodes:
+    - permanent:
+        name: linux-agent
+        labelString: linux
+        numExecutors: 2
+        remoteFS: /home/jenkins/agent
+        launcher:
+          inbound:
+            webSocket: true
+    - permanent:
+        name: docker-agent
+        labelString: "linux docker"
+        numExecutors: 2
+        remoteFS: /home/jenkins/agent
+        launcher:
+          inbound:
+            webSocket: true
+
+unclassified:
+  location:
+    url: http://localhost:8080/
+    adminAddress: jenkins@localhost
+  # Every email goes to Mailpit (http://localhost:8025), nothing leaves the machine.
+  mailer:
+    smtpHost: mailpit
+    smtpPort: "1025"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: dockerhub-creds
+              description: Docker Hub user and access token for the Push stage
+              username: "${DOCKERHUB_USER:-not-set}"
+              password: "${DOCKERHUB_TOKEN:-not-set}"
+
+jobs:
+  - script: |
+      pipelineJob('cicd-bill-splitter') {
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('file:///repo') }
+                branch('*/${JOB_BRANCH:-main}')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }
