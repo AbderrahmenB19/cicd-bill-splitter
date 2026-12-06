@@ -106,10 +106,10 @@ pipeline {
 
   post {
     success {
-      mail to: 'team@example.com', subject: "SUCCESS bill-splitter ${VERSION}", body: "Build ${env.BUILD_URL} succeeded."
+      mail to: 'abderrahmenbennacer622@gmail.com', subject: "SUCCESS bill-splitter ${VERSION}", body: "Build ${env.BUILD_URL} succeeded."
     }
     failure {
-      mail to: 'team@example.com', subject: "FAILED bill-splitter ${VERSION}", body: "Build ${env.BUILD_URL} failed."
+      mail to: 'abderrahmenbennacer622@gmail.com', subject: "FAILED bill-splitter ${VERSION}", body: "Build ${env.BUILD_URL} failed."
     }
   }
 }
