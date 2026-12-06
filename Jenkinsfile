@@ -90,7 +90,8 @@ pipeline {
     }
 
     stage('Approval') {
-      when { allOf { expression { currentBuild.currentResult == 'SUCCESS' }; expression { params.DEPLOY_ENV == 'production' } } }
+      // beforeInput: check the condition first, so a staging build does not wait for approval
+      when { beforeInput true; allOf { expression { currentBuild.currentResult == 'SUCCESS' }; expression { params.DEPLOY_ENV == 'production' } } }
       input { message 'Deploy to production?' }
       steps { echo 'Approved' }
     }
