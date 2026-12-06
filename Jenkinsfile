@@ -30,8 +30,10 @@ pipeline {
           agent { label 'linux' }
           steps {
             unstash 'app'
-            sh 'mkdir -p build/test-results && node --test --test-reporter=junit --test-reporter-destination=build/test-results/unit.xml "test/unit/*.test.js"'
+            // || true: a failing test must not fail the stage; junit marks the build yellow instead
+            sh 'mkdir -p build/test-results && node --test --test-reporter=junit --test-reporter-destination=build/test-results/unit.xml "test/unit/*.test.js" || true'
             junit 'build/test-results/unit.xml'
+            archiveArtifacts artifacts: 'build/test-results/*.xml', fingerprint: true
           }
           post { always { cleanWs() } }
         }
@@ -40,8 +42,9 @@ pipeline {
           agent { label 'linux' }
           steps {
             unstash 'app'
-            sh 'mkdir -p build/test-results && node --test --test-reporter=junit --test-reporter-destination=build/test-results/http.xml "test/http/*.test.js"'
+            sh 'mkdir -p build/test-results && node --test --test-reporter=junit --test-reporter-destination=build/test-results/http.xml "test/http/*.test.js" || true'
             junit 'build/test-results/http.xml'
+            archiveArtifacts artifacts: 'build/test-results/*.xml', fingerprint: true
           }
           post { always { cleanWs() } }
         }
@@ -49,6 +52,8 @@ pipeline {
     }
 
     stage('Docker image') {
+      // Only when every test passed: a yellow (unstable) build gets no image
+      when { expression { currentBuild.currentResult == 'SUCCESS' } }
       agent { label 'docker' }
       steps {
         unstash 'app'
@@ -58,6 +63,7 @@ pipeline {
     }
 
     stage('Push') {
+      when { expression { currentBuild.currentResult == 'SUCCESS' } }
       agent { label 'docker' }
       steps {
         withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
@@ -69,6 +75,7 @@ pipeline {
     }
 
     stage('Staging') {
+      when { expression { currentBuild.currentResult == 'SUCCESS' } }
       agent { label 'docker' }
       steps {
         sh 'docker rm -f bill-staging || true'
@@ -81,13 +88,13 @@ pipeline {
     }
 
     stage('Approval') {
-      when { expression { params.DEPLOY_ENV == 'production' } }
+      when { allOf { expression { currentBuild.currentResult == 'SUCCESS' }; expression { params.DEPLOY_ENV == 'production' } } }
       input { message 'Deploy to production?' }
       steps { echo 'Approved' }
     }
 
     stage('Production') {
-      when { expression { params.DEPLOY_ENV == 'production' } }
+      when { allOf { expression { currentBuild.currentResult == 'SUCCESS' }; expression { params.DEPLOY_ENV == 'production' } } }
       agent { label 'docker' }
       steps {
         sh 'docker rm -f bill-prod || true'
