@@ -60,6 +60,18 @@ docker run --rm -p 8080:8080 bill-splitter
 Addresses in the pipeline: staging `http://localhost:8081`, production `http://localhost:8082`.
 Docker Hub: `https://hub.docker.com/r/mohamealizorgui/cicd-bill-splitter`
 
+### The whole pipeline locally
+
+`ci/docker-compose.yml` starts Jenkins (http://localhost:8080), both agents and Mailpit (http://localhost:8025), already configured: nodes, job, SMTP and credentials. The job builds this local clone, branch `JOB_BRANCH`.
+
+```powershell
+cd ci
+copy .env.example .env    # set JENKINS_ADMIN_PASSWORD; Docker Hub user and token to push
+docker compose up -d --build
+```
+
+Log in as `admin`, open the `cicd-bill-splitter` job, then **Build with Parameters**. Without Docker Hub credentials, uncheck `PUSH_IMAGE`.
+
 ## Team and work split
 
 Plans, sprint progress and dependencies:
