@@ -6,6 +6,7 @@ pipeline {
   parameters {
     choice(name: 'DEPLOY_ENV', choices: ['staging', 'production'], description: 'staging = stop after staging; production = also deploy after approval')
     booleanParam(name: 'RUN_HTTP_TESTS', defaultValue: true, description: 'Run the HTTP (integration) tests')
+    booleanParam(name: 'PUSH_IMAGE', defaultValue: true, description: 'Push the image to Docker Hub (uncheck on a local Jenkins without Docker Hub credentials)')
   }
 
   environment {
@@ -63,7 +64,7 @@ pipeline {
     }
 
     stage('Push') {
-      when { expression { currentBuild.currentResult == 'SUCCESS' } }
+      when { allOf { expression { currentBuild.currentResult == 'SUCCESS' }; expression { params.PUSH_IMAGE } } }
       agent { label 'docker' }
       steps {
         withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
@@ -81,14 +82,16 @@ pipeline {
         sh 'docker rm -f bill-staging || true'
         sh "docker run -d --name bill-staging -p 8081:8080 ${DOCKER_REPO}:${VERSION}"
         sleep 3
-        // Smoke test: exact answer from /health
-        sh 'test "$(curl -fsS http://localhost:8081/health)" = "OK"'
+        // Smoke test: exact answer from /health. The agent runs in a container, so the
+        // published port is on the host (host.docker.internal), not on the agent's localhost.
+        sh 'test "$(curl -fsS http://host.docker.internal:8081/health)" = "OK"'
       }
       post { always { cleanWs() } }
     }
 
     stage('Approval') {
-      when { allOf { expression { currentBuild.currentResult == 'SUCCESS' }; expression { params.DEPLOY_ENV == 'production' } } }
+      // beforeInput: check the condition first, so a staging build does not wait for approval
+      when { beforeInput true; allOf { expression { currentBuild.currentResult == 'SUCCESS' }; expression { params.DEPLOY_ENV == 'production' } } }
       input { message 'Deploy to production?' }
       steps { echo 'Approved' }
     }
