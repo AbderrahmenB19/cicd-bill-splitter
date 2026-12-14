@@ -1,0 +1,10 @@
+# Grafana loads every dashboard JSON in this folder when it starts.
+apiVersion: 1
+
+providers:
+  - name: jenkins
+    folder: Jenkins
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards
