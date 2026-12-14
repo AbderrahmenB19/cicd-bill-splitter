@@ -14,11 +14,11 @@ Status: `Not started` / `In progress` / `Done` / `Blocked`. Update your own stat
 | 1 | Install the Prometheus metrics plugin; `/prometheus/` shows metrics | Done |
 | 2 | Build `agents/Dockerfile`; start `linux-agent` (label `linux`) and `docker-agent` (labels `linux docker`) | Done |
 | 2 | Start Prometheus (9090) and Grafana (3000) with `monitoring/docker-compose.yml`; Prometheus target `jenkins` is UP | Done |
-| 3 | Confirm the builds run on both agents (console log shows "Running on linux-agent" and "Running on docker-agent") | Not started |
-| 3 | Grafana dashboard with at least 3 panels: builds by result, build duration, busy executors | Not started |
-| 4 | Run 5 builds (one red on purpose) and check the panels change; link one panel to a DORA metric | Not started |
-| 4 | Collect the screenshots for the report (dashboard, Nodes page) | Not started |
-| 5 | Explain Abderrahmen's or Mohamed Ali's stage in the demo; write your report section | Not started |
+| 3 | Confirm the builds run on both agents (console log shows "Running on linux-agent" and "Running on docker-agent") | Done |
+| 3 | Grafana dashboard with at least 3 panels: builds by result, build duration, busy executors | Done |
+| 4 | Run 5 builds (one red on purpose) and check the panels change; link one panel to a DORA metric | Done |
+| 4 | Collect the screenshots for the report (dashboard, Nodes page) | Done |
+| 5 | Explain Abderrahmen's or Mohamed Ali's stage in the demo; write your report section | In progress |
 
 ## Dependencies
 
