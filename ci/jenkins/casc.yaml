@@ -38,6 +38,10 @@ unclassified:
   mailer:
     smtpHost: mailpit
     smtpPort: "1025"
+  # /prometheus/ refreshes every 15 s (default 120 s), like Prometheus scrapes it
+  # (monitoring/prometheus.yml). With 120 s, Grafana misses builds shorter than that.
+  prometheusConfiguration:
+    collectingMetricsPeriodInSeconds: 15
 
 credentials:
   system:
@@ -53,6 +57,14 @@ credentials:
 jobs:
   - script: |
       pipelineJob('cicd-bill-splitter') {
+        // Same parameters as the Jenkinsfile. Without them, this script recreates the job
+        // with none at every Jenkins start: no "Build with Parameters", and the next build
+        // runs with PUSH_IMAGE=true (red without a Docker Hub token).
+        parameters {
+          choiceParam('DEPLOY_ENV', ['staging', 'production'], 'staging = stop after staging; production = also deploy after approval')
+          booleanParam('RUN_HTTP_TESTS', true, 'Run the HTTP (integration) tests')
+          booleanParam('PUSH_IMAGE', true, 'Push the image to Docker Hub (uncheck on a local Jenkins without Docker Hub credentials)')
+        }
         definition {
           cpsScm {
             scm {
