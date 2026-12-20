@@ -12,13 +12,13 @@ Status: `Not started` / `In progress` / `Done` / `Blocked`. Update your own stat
 |---|---|---|
 | 1 | Create the Docker Hub repository and a Read & Write token | Done |
 | 1 | Store the token in Jenkins as credential `dockerhub-creds`; replace `CHANGE_ME` in the Jenkinsfile | Done |
-| 1 | Set up Mailpit and the SMTP server in Jenkins (for feature 11) | Not started |
-| 2 | Push stage with `withCredentials` (feature 8): one tag per build on Docker Hub | Not started |
-| 3 | Staging on port `8081` with smoke test `/health` = `OK` (feature 9) | Not started |
-| 3 | Check: a failed smoke test turns the build red and stops the run | Not started |
-| 4 | Approval `input` step, then production on `8082` only if `DEPLOY_ENV = production` (feature 10) | Not started |
-| 4 | Email on success and failure with the version in the subject (feature 11) | Not started |
-| 4 | `cleanWs()` in every stage that has an agent (feature 12) | Not started |
+| 1 | Set up Mailpit and the SMTP server in Jenkins (for feature 11) | Done |
+| 2 | Push stage with `withCredentials` (feature 8): one tag per build on Docker Hub | Done |
+| 3 | Staging on port `8081` with smoke test `/health` = `OK` (feature 9) | Done |
+| 3 | Check: a failed smoke test turns the build red and stops the run | Done |
+| 4 | Approval `input` step, then production on `8082` only if `DEPLOY_ENV = production` (feature 10) | Done |
+| 4 | Email on success and failure with the version in the subject (feature 11) | Done |
+| 4 | `cleanWs()` in every stage that has an agent (feature 12) | Done |
 | 5 | Explain Abderrahmen's stages in the demo; write your report section | Not started |
 
 ## Dependencies
