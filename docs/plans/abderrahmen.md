@@ -16,13 +16,13 @@ Status: `Not started` / `In progress` / `Done` / `Blocked`. Update your own stat
 | 2 | `docker build` and `docker run` work by hand; `/health` answers in the container | Done (checked on port 8080) |
 | 2 | Add a simple HTML form at `/` (total, people, tip fields) that calls `/split` and shows the shares; no framework, no new dependencies | Done (PRs #3, #5) |
 | 2 | Add a test for `/` (returns HTML with the form) | Done (PR #3) |
-| 3 | Jenkins runs Build, then Unit and HTTP tests in parallel, with `junit` reports | Written in the Jenkinsfile, not run in Jenkins yet |
-| 3 | A failing test turns the build yellow (feature 4) | Written: failing tests set junit failures and skip the image; not run in Jenkins yet |
-| 3 | `archiveArtifacts` with fingerprint, and `stash` / `unstash` of `app` | Written in the Jenkinsfile, not run in Jenkins yet |
-| 3 | Docker image tagged `1.0.<build number>`, built only after tests pass (feature 7) | Written: image stage runs only when the build is green; not run in Jenkins yet |
-| 4 | Review Mohamed Ali's Push, Staging and Production stages | Not started |
-| 5 | Take screenshots of the app page in the browser, in staging and production, for the report and demo | Not started |
-| 5 | Explain your stages in the demo; write your report section | Not started |
+| 3 | Jenkins runs Build, then Unit and HTTP tests in parallel, with `junit` reports | Done (PR #11, run on the local stack of PR #13: 23/23) |
+| 3 | A failing test turns the build yellow (feature 4) | Done (UNSTABLE, image and deploy skipped) |
+| 3 | `archiveArtifacts` with fingerprint, and `stash` / `unstash` of `app` | Done (PR #11) |
+| 3 | Docker image tagged `1.0.<build number>`, built only after tests pass (feature 7) | Done (PR #11) |
+| 4 | Review Mohamed Ali's Push, Staging and Production stages | Done (ran them; fixed smoke test address and approval in PR #13; PR #15 checked on build 1.0.8) |
+| 5 | Take screenshots of the app page in the browser, in staging and production, for the report and demo | Done (`docs/report/screenshots/`) |
+| 5 | Explain your stages in the demo; write your report section | Report written (`docs/report/abderrahmen.md`); demo to rehearse |
 
 ## Dependencies
 
