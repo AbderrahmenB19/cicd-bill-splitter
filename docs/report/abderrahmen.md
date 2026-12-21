@@ -15,7 +15,7 @@ A bill splitter in Node.js 22 with no dependencies (built-in `http` and `node:te
 
 Money is kept in integer cents. Leftover cents go to the largest remainders, so the shares always add up to the total exactly.
 
-![The app in production (port 8082), build 1.0.8](screenshots/app-production.png)
+![The app in production (port 8082), build 1.0.8](screenshots/fig1-app-production.png)
 
 *The app on production (http://localhost:8082) after build 1.0.8. `screenshots/app-staging.png` shows the same page on staging (port 8081).*
 

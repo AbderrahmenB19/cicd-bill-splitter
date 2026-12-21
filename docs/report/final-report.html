@@ -18,9 +18,13 @@ pre { font: 8.8pt/1.45 Consolas, monospace; background: #f1f0ea; padding: 3mm; b
 table { width: 100%; border-collapse: collapse; margin: 1mm 0 4mm; font-size: 9.5pt; break-inside: avoid; }
 th, td { border: 1px solid #d6d4cc; padding: 1.6mm 2.2mm; text-align: left; vertical-align: top; }
 th { background: #eef4f1; font-weight: 600; }
-figure { margin: 3mm 0 5mm; break-inside: avoid; }
-figure img { width: 100%; border: 1px solid #d6d4cc; border-radius: 3px; }
-figcaption { font-size: 9pt; color: #5b5f68; margin-top: 1.5mm; }
+/* Each figure stays whole on one page: capped height, never split. */
+figure { display: block; margin: 3mm 0 6mm; break-inside: avoid; page-break-inside: avoid; }
+figure img { display: block; max-width: 100%; max-height: 105mm; width: auto; height: auto; margin: 0 auto; border: 1px solid #d6d4cc; border-radius: 3px; }
+figure.tall img { max-height: 125mm; }
+figcaption { font-size: 9pt; color: #5b5f68; margin-top: 2mm; text-align: center; }
+.fig-page { break-before: page; page-break-before: always; }
+.fig-page > h3 { margin-top: 0; }
 .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; break-after: page; }
 .cover .sub { font-size: 13pt; color: #5b5f68; margin-bottom: 12mm; }
 .cover table { width: auto; font-size: 11pt; }
@@ -79,7 +83,7 @@ figcaption { font-size: 9pt; color: #5b5f68; margin-top: 1.5mm; }
   <tr><td><code>GET /</code></td><td>The web page, which recalculates through <code>/bill</code> while the user types.</td></tr>
 </table>
 <p>Money is kept in integer cents. Leftover cents go to the largest remainders, so the shares always add up exactly to the total. Requests over 100 KB are refused with HTTP 413. The container runs as the non-root <code>node</code> user on port 8080.</p>
-<figure><img src="screenshots/app-production.png" alt="Bill splitter page with people, items, settings and the result">
+<figure class="tall"><img src="screenshots/fig1-app-production.png" alt="Bill splitter page with people, items, settings and the result">
 <figcaption>Figure 1. The application in production (port 8082) after build 1.0.8. With the example bill, Ben pays Ana 6.40 and Cy pays Ana 11.50, which matches the hand calculation.</figcaption></figure>
 
 <h2 class="page-break">3. Architecture</h2>
@@ -129,22 +133,31 @@ figcaption { font-size: 9pt; color: #5b5f68; margin-top: 1.5mm; }
 </table>
 <p>Mohamed Ali also ran the delivery stages with the team's Docker Hub token. Tags were pushed to Docker Hub, and a red build on a failed smoke test was shown in build 1.0.4 of his run (PR #15).</p>
 
-<figure><img src="screenshots/jenkins-stage-view.png" alt="Jenkins stage view of builds 8 to 13">
-<figcaption>Figure 2. Stage view, builds 8 to 13. Build #8 went through Approval and Production. #11 is red at Push: every later stage is marked failed and did not run. In #12 a failing unit test made the build yellow, and nothing after the tests ran.</figcaption></figure>
+<section class="fig-page">
+<h2>6. The pipeline in Jenkins</h2>
+<h3>6.1 Stage view: green, red and yellow builds</h3>
+<figure><img src="screenshots/fig2-stage-view.png" alt="Jenkins stage view of builds 8 to 13">
+<figcaption>Figure 2. Stage view, builds 8 to 13. #8 went through Approval and Production. #11 is red at Push, so nothing after it ran. In #12 a failing unit test made the build yellow, and nothing after the tests ran.</figcaption></figure>
+<h3>6.2 One build in Blue Ocean</h3>
+<figure><img src="screenshots/fig3-blue-ocean.png" alt="Blue Ocean graph of build 8">
+<figcaption>Figure 3. Build 1.0.8: the unit and HTTP tests in parallel, Push skipped (<code>PUSH_IMAGE=false</code>), approval, and Production with its smoke test and the SUCCESS email.</figcaption></figure>
+</section>
 
-<figure><img src="screenshots/jenkins-blue-ocean.png" alt="Blue Ocean graph of build 8">
-<figcaption>Figure 3. Build 1.0.8 in Blue Ocean. The unit and HTTP tests run in parallel, Push was skipped (<code>PUSH_IMAGE=false</code>), the build was approved, and Production passed its smoke test and sent the SUCCESS email.</figcaption></figure>
+<section class="fig-page">
+<h3>6.3 Test report of a yellow build</h3>
+<figure><img src="screenshots/fig4-test-report.png" alt="Test report of build 12 with one failure and 23 passes">
+<figcaption>Figure 4. Build 1.0.12: the failing test is listed and the 23 real tests pass.</figcaption></figure>
+<h3>6.4 Builds run on the agents</h3>
+<figure><img src="screenshots/fig5-nodes.png" alt="Jenkins nodes page">
+<figcaption>Figure 5. Nodes: the built-in node (0 executors) and the two agents, connected.</figcaption></figure>
+</section>
 
-<figure><img src="screenshots/jenkins-tests.png" alt="Test report of build 12 with one failure and 23 passes">
-<figcaption>Figure 4. Test report of the yellow build 1.0.12: the failing test is listed and the 23 real tests pass.</figcaption></figure>
-
-<figure><img src="screenshots/jenkins-nodes.png" alt="Jenkins nodes page">
-<figcaption>Figure 5. Nodes: the built-in node (0 executors) and the two agents connected.</figcaption></figure>
-
-<figure><img src="screenshots/mailpit.png" alt="Mailpit inbox with success, unstable and failed emails">
-<figcaption>Figure 6. Notifications in Mailpit. There is one email per build, with the result and the version in the subject.</figcaption></figure>
-
-<h2 class="page-break">6. Monitoring</h2>
+<section class="fig-page">
+<h2>7. Notifications and monitoring</h2>
+<h3>7.1 Email notifications</h3>
+<figure><img src="screenshots/fig6-mailpit.png" alt="Mailpit inbox with success, unstable and failed emails">
+<figcaption>Figure 6. Mailpit: one email per build, with the result and the version in the subject.</figcaption></figure>
+<h3>7.2 Prometheus and Grafana</h3>
 <p>The Prometheus metrics plugin exposes Jenkins metrics at <code>/prometheus/</code>. Prometheus scrapes it every 15 seconds, and Jenkins refreshes it at the same rate. With the default of 120 seconds, short builds were missed. Grafana loads the "Jenkins CI" dashboard from a file in the repository, so everyone gets the same one.</p>
 <table>
   <tr><th>Panel</th><th>Metric</th><th>DORA link</th></tr>
@@ -152,10 +165,15 @@ figcaption { font-size: 9pt; color: #5b5f68; margin-top: 1.5mm; }
   <tr><td>Build duration</td><td><code>default_jenkins_builds_last_build_duration_milliseconds</code> and the average</td><td>Lead time for changes: how long a commit takes to reach staging</td></tr>
   <tr><td>Executors: busy vs total</td><td><code>default_jenkins_executors_{busy,defined}</code></td><td>Capacity: whether builds wait for an agent</td></tr>
 </table>
-<figure><img src="screenshots/grafana-dashboard.png" alt="Grafana Jenkins CI dashboard">
-<figcaption>Figure 7. The dashboard after builds 8 to 13: 4 green, 1 yellow and 1 red. It shows a duration step per build and executors busy while builds ran.</figcaption></figure>
+</section>
 
-<h2>7. Problems we met and how we solved them</h2>
+<section class="fig-page">
+<h3>7.3 The "Jenkins CI" dashboard</h3>
+<figure class="tall"><img src="screenshots/fig7-grafana.png" alt="Grafana Jenkins CI dashboard">
+<figcaption>Figure 7. After builds 8 to 13: 4 green, 1 yellow and 1 red, a duration step per build, and executors busy while builds ran.</figcaption></figure>
+</section>
+
+<h2>8. Problems we met and how we solved them</h2>
 <ol>
   <li><strong>Setting up Jenkins by hand blocked the team.</strong> Agents, secrets, credentials, SMTP and the job all had to be configured in the web interface before anyone could run the pipeline. We moved all of it into code: Configuration as Code and Job DSL in <code>ci/</code>, with the agents reading their secrets from a shared volume.</li>
   <li><strong>The staging smoke test could never pass.</strong> It called <code>localhost:8081</code>, but the agent runs in a container, where <code>localhost</code> is the agent itself and not the host that publishes the port. It now calls <code>host.docker.internal</code>. A fixed 3-second wait was also unreliable, so it was replaced by a retry of up to 20 seconds.</li>
@@ -165,7 +183,7 @@ figcaption { font-size: 9pt; color: #5b5f68; margin-top: 1.5mm; }
   <li><strong>Git refused the mounted repository.</strong> Its files belong to another user inside the containers ("dubious ownership"). A mounted <code>/etc/gitconfig</code> marks it as safe.</li>
 </ol>
 
-<h2 class="page-break">8. Team and contributions</h2>
+<h2 class="page-break">9. Team and contributions</h2>
 <p>All work went through pull requests on a protected <code>main</code> branch, with each person working on their own branch prefix.</p>
 <table>
   <tr><th>Member</th><th>Contribution</th><th>Pull requests</th></tr>
@@ -174,7 +192,7 @@ figcaption { font-size: 9pt; color: #5b5f68; margin-top: 1.5mm; }
   <tr><td>Bouthayna Mejdi</td><td>Jenkins controller setup (0 executors, metrics plugin), the agent image and the two agents, Prometheus and Grafana, and the "Jenkins CI" dashboard. Fixed the metrics refresh rate and the lost job parameters.</td><td>#6–#9, #14</td></tr>
 </table>
 
-<h2>9. How to run it</h2>
+<h2>10. How to run it</h2>
 <pre>cd ci
 copy .env.example .env      # set JENKINS_ADMIN_PASSWORD; Docker Hub user and token to push
 docker compose up -d --build
