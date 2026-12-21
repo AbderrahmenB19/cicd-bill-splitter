@@ -182,12 +182,5 @@ cd ../monitoring
 docker compose up -d</pre>
 <p>Open Jenkins at http://localhost:8080 (user <code>admin</code>) and run <strong>cicd-bill-splitter → Build with Parameters</strong>. Then check staging at http://localhost:8081, production at http://localhost:8082, the emails at http://localhost:8025 and the dashboard at http://localhost:3000.</p>
 
-<h2>10. Limits and next steps</h2>
-<ul>
-  <li>The build counters in the dashboard live in Jenkins memory and restart at 0 when Jenkins restarts. A longer history would need Prometheus recording rules or a build-history exporter.</li>
-  <li>Staging and production run on the same Docker host. A real setup would deploy them to separate machines or a cluster.</li>
-  <li>The pipeline builds a local clone of the repository. On a shared server it would use a GitHub webhook and a read-only deploy key instead.</li>
-</ul>
-
 </body>
 </html>
