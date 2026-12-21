@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CI/CD Final Project Report: Bill Splitter</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+* { box-sizing: border-box; }
+body { font: 10.5pt/1.5 "Segoe UI", system-ui, sans-serif; color: #1d1f24; margin: 0; }
+h1 { font-size: 24pt; margin: 0 0 4mm; letter-spacing: -0.01em; }
+h2 { font-size: 15pt; margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 2px solid #1f6f5c; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 5mm 0 2mm; break-after: avoid; }
+p { margin: 0 0 2.5mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin: 0.8mm 0; }
+code { font-family: Consolas, "Cascadia Code", monospace; font-size: 9pt; background: #f1f0ea; padding: 0 1mm; border-radius: 2px; }
+pre { font: 8.8pt/1.45 Consolas, monospace; background: #f1f0ea; padding: 3mm; border-radius: 3px; white-space: pre-wrap; break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 4mm; font-size: 9.5pt; break-inside: avoid; }
+th, td { border: 1px solid #d6d4cc; padding: 1.6mm 2.2mm; text-align: left; vertical-align: top; }
+th { background: #eef4f1; font-weight: 600; }
+figure { margin: 3mm 0 5mm; break-inside: avoid; }
+figure img { width: 100%; border: 1px solid #d6d4cc; border-radius: 3px; }
+figcaption { font-size: 9pt; color: #5b5f68; margin-top: 1.5mm; }
+.cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; break-after: page; }
+.cover .sub { font-size: 13pt; color: #5b5f68; margin-bottom: 12mm; }
+.cover table { width: auto; font-size: 11pt; }
+.cover th { background: none; border: 0; padding: 1.5mm 8mm 1.5mm 0; color: #5b5f68; font-weight: 500; }
+.cover td { border: 0; padding: 1.5mm 0; }
+.flow { display: flex; flex-wrap: wrap; gap: 1.5mm; align-items: center; margin: 2mm 0 4mm; font-size: 9pt; break-inside: avoid; }
+.flow span { border: 1.5px solid #1f6f5c; border-radius: 3px; padding: 1.5mm 2.5mm; background: #eef4f1; }
+.flow .y { border-color: #b08900; background: #fbf3d6; }
+.flow .m { border-color: #2f6fdb; background: #e4edfc; }
+.flow .b { border-color: #c96f1c; background: #fcefe0; }
+.flow i { font-style: normal; color: #5b5f68; }
+.legend { font-size: 9pt; color: #5b5f68; }
+.ok { color: #1f7a4d; font-weight: 600; } .warn { color: #9a7400; font-weight: 600; } .bad { color: #b5302b; font-weight: 600; }
+.page-break { break-before: page; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <h1>CI/CD Final Project Report</h1>
+  <div class="sub">Bill Splitter: a Jenkins and Docker pipeline from commit to production</div>
+  <table>
+    <tr><th>Team</th><td>Abderrahmen Ben Nasr: application and CI<br>Mohamed Ali: delivery (Docker Hub, staging, production, email)<br>Bouthayna Mejdi: Jenkins agents and monitoring</td></tr>
+    <tr><th>Repository</th><td>github.com/AbderrahmenB19/cicd-bill-splitter (private)</td></tr>
+    <tr><th>Stack</th><td>Node.js 22, Docker, Jenkins (declarative pipeline), Mailpit, Prometheus, Grafana</td></tr>
+    <tr><th>Date</th><td>21 December 2026</td></tr>
+  </table>
+</section>
+
+<h2>1. Summary</h2>
+<p>We built a small web application, a bill splitter, and a Jenkins pipeline that takes every change from the repository to production. The pipeline checks the code and runs the unit and HTTP tests in parallel on agents. It then builds a versioned Docker image, pushes it to Docker Hub and deploys it to staging with a smoke test. After a manual approval it deploys to production, and it emails the team the result. Prometheus and Grafana show the build results, durations and agent load.</p>
+<p>The whole platform starts with one command, <code>docker compose up -d --build</code> in <code>ci/</code>. It brings up Jenkins configured by code, the two agents and a mail catcher. The final run on <code>main</code> (build 1.0.8) went green through production: 23 of 23 tests passed, the staging and production smoke tests answered <code>OK</code>, and the success email arrived.</p>
+
+<table>
+  <tr><th>Requirement</th><th>How it is met</th><th>Status</th></tr>
+  <tr><td>Build and parallel tests on agents, with test reports</td><td>Build stage, then Unit and HTTP tests in parallel on label <code>linux</code>, JUnit reports</td><td class="ok">Done</td></tr>
+  <tr><td>Failing tests make the build yellow, not red</td><td>Test commands never fail the stage; <code>junit</code> marks the build UNSTABLE</td><td class="ok">Done</td></tr>
+  <tr><td>Artifacts, fingerprints, stash</td><td><code>archiveArtifacts</code> with fingerprint, <code>stash</code>/<code>unstash</code> of the app</td><td class="ok">Done</td></tr>
+  <tr><td>Versioned image only on green builds</td><td>Tag <code>1.0.&lt;build number&gt;</code>; every later stage needs <code>SUCCESS</code></td><td class="ok">Done</td></tr>
+  <tr><td>Push with stored credentials</td><td><code>withCredentials</code> on <code>dockerhub-creds</code></td><td class="ok">Done</td></tr>
+  <tr><td>Staging with smoke test</td><td>Port 8081, <code>/health</code> must answer exactly <code>OK</code> within 20 s</td><td class="ok">Done</td></tr>
+  <tr><td>Manual approval, then production</td><td><code>input</code> stage for <code>DEPLOY_ENV = production</code>, then port 8082 with its own smoke test</td><td class="ok">Done</td></tr>
+  <tr><td>Notifications</td><td>Email on success, failure and unstable builds, version in the subject</td><td class="ok">Done</td></tr>
+  <tr><td>Clean workspaces</td><td><code>cleanWs()</code> after every stage that uses an agent</td><td class="ok">Done</td></tr>
+  <tr><td>Builds run on agents only</td><td>Controller has 0 executors; <code>linux-agent</code> and <code>docker-agent</code></td><td class="ok">Done</td></tr>
+  <tr><td>Monitoring</td><td>Prometheus metrics plugin, Prometheus and a provisioned Grafana dashboard</td><td class="ok">Done</td></tr>
+</table>
+
+<h2>2. The application</h2>
+<p>The application splits a group bill fairly. People share some items and not others, different people paid, and tax and tip are added. It computes what each person owes and the smallest list of payments that settles everything. It is written in Node.js 22 with no external dependencies.</p>
+<table>
+  <tr><th>Route</th><th>Purpose</th></tr>
+  <tr><td><code>GET /health</code></td><td>Answers <code>OK</code>. Used by the staging and production smoke tests.</td></tr>
+  <tr><td><code>GET /split</code></td><td>Equal split of a total with an optional tip (JSON).</td></tr>
+  <tr><td><code>POST /bill</code></td><td>Group bill: items, who shares and who paid each, tax and tip. Returns each person's share and the transfers (JSON).</td></tr>
+  <tr><td><code>GET /</code></td><td>The web page, which recalculates through <code>/bill</code> while the user types.</td></tr>
+</table>
+<p>Money is kept in integer cents. Leftover cents go to the largest remainders, so the shares always add up exactly to the total. Requests over 100 KB are refused with HTTP 413. The container runs as the non-root <code>node</code> user on port 8080.</p>
+<figure><img src="screenshots/app-production.png" alt="Bill splitter page with people, items, settings and the result">
+<figcaption>Figure 1. The application in production (port 8082) after build 1.0.8. With the example bill, Ben pays Ana 6.40 and Cy pays Ana 11.50, which matches the hand calculation.</figcaption></figure>
+
+<h2 class="page-break">3. Architecture</h2>
+<p>Everything runs in Docker on one machine. <code>ci/docker-compose.yml</code> starts the Jenkins controller, the two agents and Mailpit. <code>monitoring/docker-compose.yml</code> starts Prometheus and Grafana.</p>
+<table>
+  <tr><th>Component</th><th>Role</th><th>Address</th></tr>
+  <tr><td>Jenkins controller</td><td>Configured by code (Configuration as Code and Job DSL): admin user, 0 executors, nodes, pipeline job with its parameters, SMTP, credentials, metrics every 15 s</td><td>localhost:8080</td></tr>
+  <tr><td><code>linux-agent</code></td><td>Label <code>linux</code>: Node.js 22. Runs Build and the tests.</td><td>WebSocket to the controller</td></tr>
+  <tr><td><code>docker-agent</code></td><td>Labels <code>linux docker</code>: Node.js, Docker CLI, the host's Docker socket. Runs the image, push and deploys.</td><td>WebSocket to the controller</td></tr>
+  <tr><td>Mailpit</td><td>Catches every email from Jenkins, so nothing leaves the machine</td><td>localhost:8025</td></tr>
+  <tr><td>Staging / production</td><td>The app's container, started by the pipeline</td><td>localhost:8081 / 8082</td></tr>
+  <tr><td>Prometheus / Grafana</td><td>Scrape <code>/prometheus/</code> on Jenkins every 15 s / show the "Jenkins CI" dashboard</td><td>localhost:9090 / 3000</td></tr>
+</table>
+<p>The agents need no manual setup. At each start the controller writes each agent's secret to a volume shared only with the agent containers, and the agents read it to connect. The job builds the repository mounted read-only into the containers, so a branch can be tested before it is pushed.</p>
+
+<h2>4. The pipeline</h2>
+<div class="flow">
+  <span>Build</span><i>→</i><span>Unit tests ‖ HTTP tests</span><i>→</i><span>Docker image</span><i>→</i>
+  <span class="m">Push</span><i>→</i><span class="m">Staging + smoke test</span><i>→</i><span class="m">Approval</span><i>→</i><span class="m">Production + smoke test</span><i>→</i><span class="m">Email</span>
+</div>
+<p class="legend">Green: Abderrahmen (CI). Blue: Mohamed Ali (delivery). Every stage runs on an agent chosen by label. The agents and the monitoring are Bouthayna's part.</p>
+<table>
+  <tr><th>Stage</th><th>Agent</th><th>What it does</th><th>Runs when</th></tr>
+  <tr><td>Build</td><td><code>linux</code></td><td><code>node --check</code> on the sources, archive with fingerprints, stash the app</td><td>Always</td></tr>
+  <tr><td>Unit tests ‖ HTTP tests</td><td><code>linux</code></td><td>Both in parallel; JUnit XML recorded and archived</td><td>Always (HTTP can be turned off with <code>RUN_HTTP_TESTS</code>)</td></tr>
+  <tr><td>Docker image</td><td><code>docker</code></td><td>Builds <code>mohamealizorgui/cicd-bill-splitter:1.0.&lt;build&gt;</code></td><td>Build is green</td></tr>
+  <tr><td>Push</td><td><code>docker</code></td><td><code>docker login</code> with <code>withCredentials</code>, then push the tag</td><td>Green and <code>PUSH_IMAGE</code></td></tr>
+  <tr><td>Staging</td><td><code>docker</code></td><td>Replaces <code>bill-staging</code> on port 8081, then waits up to 20 s for <code>/health</code> = <code>OK</code></td><td>Green</td></tr>
+  <tr><td>Approval</td><td>none</td><td><code>input</code>: "Deploy to production?"</td><td>Green and <code>DEPLOY_ENV = production</code></td></tr>
+  <tr><td>Production</td><td><code>docker</code></td><td>Replaces <code>bill-prod</code> on port 8082, same smoke test</td><td>Approved</td></tr>
+  <tr><td>Post</td><td>none</td><td>Email for SUCCESS, FAILED or UNSTABLE with the version</td><td>Always</td></tr>
+</table>
+<p><strong>The three colours.</strong> A failing test does not stop the test stage. <code>junit</code> records it and the build turns <span class="warn">yellow (UNSTABLE)</span>. Because every stage after the tests requires <code>SUCCESS</code>, a yellow build produces no image and deploys nothing. A failure after the tests, such as a refused push or a failed smoke test, turns the build <span class="bad">red</span> and skips what follows.</p>
+<p><strong>Parameters:</strong> <code>DEPLOY_ENV</code> (staging or production), <code>RUN_HTTP_TESTS</code>, and <code>PUSH_IMAGE</code>. <code>PUSH_IMAGE</code> lets a machine without Docker Hub credentials still reach staging.</p>
+
+<h2 class="page-break">5. Results</h2>
+<table>
+  <tr><th>Build</th><th>Parameters / change</th><th>Result</th></tr>
+  <tr><td>1.0.2</td><td>Defaults, no Docker Hub token on this machine</td><td class="bad">Red at Push; FAILED email</td></tr>
+  <tr><td>1.0.5</td><td><code>PUSH_IMAGE=false</code></td><td class="ok">Green: 23/23, staging smoke test OK</td></tr>
+  <tr><td>1.0.6</td><td><code>DEPLOY_ENV=production</code>, approved</td><td class="ok">Green: production on 8082 OK</td></tr>
+  <tr><td>1.0.7</td><td>One failing test added on purpose</td><td class="warn">Yellow: image, push and deploys skipped</td></tr>
+  <tr><td>1.0.8</td><td>Final <code>main</code>, production, approved</td><td class="ok">Green: 23/23, staging and production smoke tests OK, SUCCESS email</td></tr>
+  <tr><td>1.0.9, 1.0.10, 1.0.13</td><td>Staging runs for the dashboard</td><td class="ok">Green</td></tr>
+  <tr><td>1.0.11</td><td><code>PUSH_IMAGE=true</code> without a token (red on purpose)</td><td class="bad">Red at Push</td></tr>
+  <tr><td>1.0.12</td><td>One failing test (yellow on purpose)</td><td class="warn">Yellow: 1 failed, 23 passed</td></tr>
+</table>
+<p>Mohamed Ali also ran the delivery stages with the team's Docker Hub token. Tags were pushed to Docker Hub, and a red build on a failed smoke test was shown in build 1.0.4 of his run (PR #15).</p>
+
+<figure><img src="screenshots/jenkins-stage-view.png" alt="Jenkins stage view of builds 8 to 13">
+<figcaption>Figure 2. Stage view, builds 8 to 13. Build #8 went through Approval and Production. #11 is red at Push: every later stage is marked failed and did not run. In #12 a failing unit test made the build yellow, and nothing after the tests ran.</figcaption></figure>
+
+<figure><img src="screenshots/jenkins-blue-ocean.png" alt="Blue Ocean graph of build 8">
+<figcaption>Figure 3. Build 1.0.8 in Blue Ocean. The unit and HTTP tests run in parallel, Push was skipped (<code>PUSH_IMAGE=false</code>), the build was approved, and Production passed its smoke test and sent the SUCCESS email.</figcaption></figure>
+
+<figure><img src="screenshots/jenkins-tests.png" alt="Test report of build 12 with one failure and 23 passes">
+<figcaption>Figure 4. Test report of the yellow build 1.0.12: the failing test is listed and the 23 real tests pass.</figcaption></figure>
+
+<figure><img src="screenshots/jenkins-nodes.png" alt="Jenkins nodes page">
+<figcaption>Figure 5. Nodes: the built-in node (0 executors) and the two agents connected.</figcaption></figure>
+
+<figure><img src="screenshots/mailpit.png" alt="Mailpit inbox with success, unstable and failed emails">
+<figcaption>Figure 6. Notifications in Mailpit. There is one email per build, with the result and the version in the subject.</figcaption></figure>
+
+<h2 class="page-break">6. Monitoring</h2>
+<p>The Prometheus metrics plugin exposes Jenkins metrics at <code>/prometheus/</code>. Prometheus scrapes it every 15 seconds, and Jenkins refreshes it at the same rate. With the default of 120 seconds, short builds were missed. Grafana loads the "Jenkins CI" dashboard from a file in the repository, so everyone gets the same one.</p>
+<table>
+  <tr><th>Panel</th><th>Metric</th><th>DORA link</th></tr>
+  <tr><td>Builds by result</td><td><code>default_jenkins_builds_{success,unstable,failed}_build_count_total</code></td><td>Change failure rate: red and yellow builds out of all builds</td></tr>
+  <tr><td>Build duration</td><td><code>default_jenkins_builds_last_build_duration_milliseconds</code> and the average</td><td>Lead time for changes: how long a commit takes to reach staging</td></tr>
+  <tr><td>Executors: busy vs total</td><td><code>default_jenkins_executors_{busy,defined}</code></td><td>Capacity: whether builds wait for an agent</td></tr>
+</table>
+<figure><img src="screenshots/grafana-dashboard.png" alt="Grafana Jenkins CI dashboard">
+<figcaption>Figure 7. The dashboard after builds 8 to 13: 4 green, 1 yellow and 1 red. It shows a duration step per build and executors busy while builds ran.</figcaption></figure>
+
+<h2>7. Problems we met and how we solved them</h2>
+<ol>
+  <li><strong>Setting up Jenkins by hand blocked the team.</strong> Agents, secrets, credentials, SMTP and the job all had to be configured in the web interface before anyone could run the pipeline. We moved all of it into code: Configuration as Code and Job DSL in <code>ci/</code>, with the agents reading their secrets from a shared volume.</li>
+  <li><strong>The staging smoke test could never pass.</strong> It called <code>localhost:8081</code>, but the agent runs in a container, where <code>localhost</code> is the agent itself and not the host that publishes the port. It now calls <code>host.docker.internal</code>. A fixed 3-second wait was also unreliable, so it was replaced by a retry of up to 20 seconds.</li>
+  <li><strong>Staging builds waited for "Deploy to production?".</strong> In a declarative pipeline, a stage's <code>input</code> runs before its <code>when</code>. Adding <code>beforeInput true</code> makes Jenkins check <code>DEPLOY_ENV</code> first.</li>
+  <li><strong>Grafana missed short builds.</strong> Jenkins refreshed its metrics every 120 seconds, and our builds take 20 to 60 seconds. We set the refresh to 15 seconds, the same rate as Prometheus.</li>
+  <li><strong>The job lost its parameters after each restart.</strong> The Job DSL recreated the job without parameters, so the next build used the defaults and failed at Push. The DSL now declares the same three parameters as the Jenkinsfile.</li>
+  <li><strong>Git refused the mounted repository.</strong> Its files belong to another user inside the containers ("dubious ownership"). A mounted <code>/etc/gitconfig</code> marks it as safe.</li>
+</ol>
+
+<h2 class="page-break">8. Team and contributions</h2>
+<p>All work went through pull requests on a protected <code>main</code> branch, with each person working on their own branch prefix.</p>
+<table>
+  <tr><th>Member</th><th>Contribution</th><th>Pull requests</th></tr>
+  <tr><td>Abderrahmen Ben Nasr</td><td>Application, the 23 unit and HTTP tests, Dockerfile, the Build, Tests and Docker image stages, the yellow rule, and the local CI stack (<code>ci/</code>). Ran the delivery stages end to end and fixed the smoke test address and the approval condition.</td><td>#2–#5, #11–#13, #16</td></tr>
+  <tr><td>Mohamed Ali</td><td>Docker Hub repository and token, the Push, Staging, Approval and Production stages, email notifications, workspace cleanup. Added the smoke test retry, the production smoke test and the email on unstable builds. Verified pushes and a red smoke test.</td><td>#10, #15</td></tr>
+  <tr><td>Bouthayna Mejdi</td><td>Jenkins controller setup (0 executors, metrics plugin), the agent image and the two agents, Prometheus and Grafana, and the "Jenkins CI" dashboard. Fixed the metrics refresh rate and the lost job parameters.</td><td>#6–#9, #14</td></tr>
+</table>
+
+<h2>9. How to run it</h2>
+<pre>cd ci
+copy .env.example .env      # set JENKINS_ADMIN_PASSWORD; Docker Hub user and token to push
+docker compose up -d --build
+cd ../monitoring
+docker compose up -d</pre>
+<p>Open Jenkins at http://localhost:8080 (user <code>admin</code>) and run <strong>cicd-bill-splitter → Build with Parameters</strong>. Then check staging at http://localhost:8081, production at http://localhost:8082, the emails at http://localhost:8025 and the dashboard at http://localhost:3000.</p>
+
+</body>
+</html>
