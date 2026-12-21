@@ -1,5 +1,5 @@
 // Starter pipeline. Owners: CI = Abderrahmen (features 1-4, 6-7), CD = Mohamed Ali (5, 8-12), Agents/monitoring = Bouthayna (13-14).
-// Not run against a Jenkins server yet. Replace DOCKER_REPO with your Docker Hub user before the first build.
+// Runs locally with ci/docker-compose.yml (Jenkins, agents, Mailpit). DOCKER_REPO is the team's Docker Hub repo.
 pipeline {
   agent none
 
@@ -81,10 +81,7 @@ pipeline {
       steps {
         sh 'docker rm -f bill-staging || true'
         sh "docker run -d --name bill-staging -p 8081:8080 ${DOCKER_REPO}:${VERSION}"
-        sleep 3
-        // Smoke test: exact answer from /health. The agent runs in a container, so the
-        // published port is on the host (host.docker.internal), not on the agent's localhost.
-        sh 'test "$(curl -fsS http://host.docker.internal:8081/health)" = "OK"'
+        smokeTest(8081)
       }
       post { always { cleanWs() } }
     }
@@ -102,6 +99,7 @@ pipeline {
       steps {
         sh 'docker rm -f bill-prod || true'
         sh "docker run -d --name bill-prod -p 8082:8080 ${DOCKER_REPO}:${VERSION}"
+        smokeTest(8082)
       }
       post { always { cleanWs() } }
     }
@@ -114,5 +112,21 @@ pipeline {
     failure {
       mail to: 'abderrahmenbennacer622@gmail.com', subject: "FAILED bill-splitter ${VERSION}", body: "Build ${env.BUILD_URL} failed."
     }
+    unstable {
+      mail to: 'abderrahmenbennacer622@gmail.com', subject: "UNSTABLE bill-splitter ${VERSION}", body: "Build ${env.BUILD_URL} has failing tests."
+    }
   }
+}
+
+// Smoke test: the app needs a moment to start, so try /health for up to 20 s.
+// The agent runs in a container: the published port is on the host (host.docker.internal).
+def smokeTest(int port) {
+  sh """
+    for i in \$(seq 1 20); do
+      [ "\$(curl -fsS http://host.docker.internal:${port}/health)" = "OK" ] && exit 0
+      sleep 1
+    done
+    echo "Smoke test failed: /health on port ${port} did not answer OK"
+    exit 1
+  """
 }
